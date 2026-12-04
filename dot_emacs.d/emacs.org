@@ -1025,28 +1025,60 @@ Use marginalia to show docstrings in the minibuffer.
   (hywiki-mode :all)
 #+end_src
 
-Define an implicit link for GitLab references (issues/merge requests).
-The base url defined at =my/gitlab-base-url= is defined here mostly as a demonstrative placeholder, I only use this at work and the url is overridden in my work config.
+Define an implicit link for GitLab references (epics, issues, or merge requests).
+The base url and namespace defined at =my/gitlab-base-url= and =my/gitlab-base-namespace= are defined here mostly as demonstrative placeholders, they should be overridden with directory-local variables, for example.
 #+begin_src emacs-lisp
-(defvar my/gitlab-base-url "https://gitlab.com/gitlab-org"
-  "GitLab host and namespace, without a trailing slash.")
+(defvar my/gitlab-base-url nil
+  "GitLab base URL, without a trailing slash (ex.'https://gitlab.com').")
+
+(defvar my/gitlab-base-namespace nil
+  "GitLab namespace, without leading or trailing slashes (ex. 'gitlab-org').")
 
 (defun my/gitlab-open-reference (text)
-  "Open a GitLab work item or merge request referenced by TEXT."
-  (let ((parts (split-string text (rx (any "#!"))))
-        (ref-type (if (string-match-p "!" text)
-                      "merge_requests"
-                    "work_items")))
+  "Open the GitLab reference TEXT.
+Accept PROJECT#ID for work items, PROJECT!ID for merge requests,
+and &ID for epics. Use the url and namespace specified by
+`my/gitlab-base-url' and `my/gitlab-base-namespace'"
+  (unless (and (bound-and-true-p my/gitlab-base-url)
+               (bound-and-true-p my/gitlab-base-namespace))
+    (user-error
+     "`my/gitlab-base-url' and `my/gitlab-base-namespace' must be set to the desired gitlab url and namespace (group)."))
+  (unless (string-match
+           (rx string-start
+               (group (* (not (any "#!&"))))
+               (group (any "#!&"))
+               (group (+ digit))
+               string-end)
+           text)
+    (user-error "Invalid GitLab reference: %s" text))
+  (let ((name (match-string 1 text))
+        (kind (match-string 2 text))
+        (id (match-string 3 text)))
+    (when (and (string-empty-p name) (not (equal kind "&")))
+      (user-error "A project is required for reference: %s" text))
+    (when (and (not (string-empty-p name)) (equal kind "&"))
+      (user-error "No project may be specified for epic reference: %s" text))
     (browse-url
-     (format "%s/%s/-/%s/%s"
-             my/gitlab-base-url (car parts) ref-type (cadr parts)))))
+     (if (equal kind "&")
+         (format "%s/groups/%s/-/work_items/%s"
+                 my/gitlab-base-url
+                 (if (string-empty-p name)
+                     my/gitlab-base-namespace
+                   name)
+                 id)
+       (format "%s/%s/%s/-/%s/%s"
+               my/gitlab-base-url
+               my/gitlab-base-namespace
+               name
+               (if (equal kind "!") "merge_requests" "work_items")
+               id)))))
 
 (defil gitlab-reference
        (rx (or line-start space))
        (rx (or space line-end))
        (rx string-start
-           (+ (any alnum "_.-"))
-           (any "#!")
+           (* (any alnum "_.-/"))
+           (any "#!&")
            (+ digit)
            string-end)
        #'my/gitlab-open-reference
