@@ -1215,6 +1215,14 @@ and &ID for epics. Use the url and namespace specified by
   (rmh-elfeed-org-files (list "~/org/elfeed.org")))
 #+end_src
 
+** PDF Tools
+#+begin_src emacs-lisp
+(use-package pdf-tools
+  :straight t
+  :config
+  (pdf-tools-install))
+#+end_src
+
 * Compilation
 #+begin_src emacs-lisp
 (use-package compile
