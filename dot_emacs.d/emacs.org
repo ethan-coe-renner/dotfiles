@@ -628,7 +628,7 @@ cc-mode c-ts-mode
                      (name . "^\\*Flymake log\\*$")
                      (name . "^\\*Org Agenda\\*$")
                      (mode . calendar-mode)
-                     (name . "^\\*straight-process\\*$")
+                     (name . "^\\*straight-.*\\*$")
                      (name . "^\\*Warnings\\*$")
                      (name . "^\\*Backtrace\\*$"))))))
   :hook
