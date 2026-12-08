@@ -1,5 +1,7 @@
 # -*- mode: toml-ts -*-
 
+scan_timeout = 100
+
 {{ if lookPath "starship" }}
 {{ output "starship" "preset" "nerd-font-symbols" }}
 {{- end }}
