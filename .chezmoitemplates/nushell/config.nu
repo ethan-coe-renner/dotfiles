@@ -2,6 +2,10 @@
 $env.config.show_banner = false
 $env.LEDGER_FILE = "~/git/finance/current.journal"
 
+# Tables
+$env.config.table.missing_value_symbol = "_"
+$env.config.table.header_on_separator = true
+
 # Aliases
 alias ch = chezmoi
 alias hl = hledger
